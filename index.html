@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F5C518">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WeeklyFix">
+<title>Weekly Fix Schedule</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;900&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#F5C518;--deep:#0A0F2E;--navy:#111836;
+  --green:#2ECC71;--red:#E74C3C;--orange:#FF6B35;
+  --card:rgba(255,255,255,0.04);--border:rgba(245,197,24,0.22);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Noto Sans Gujarati','Noto Sans',sans-serif;background:var(--deep);color:#fff;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 20% 0%,rgba(255,107,53,0.12) 0%,transparent 60%),radial-gradient(ellipse 60% 80% at 80% 100%,rgba(245,197,24,0.1) 0%,transparent 60%),repeating-linear-gradient(45deg,transparent,transparent 40px,rgba(255,255,255,0.012) 40px,rgba(255,255,255,0.012) 41px);z-index:0;pointer-events:none;}
+
+/* ── PASSWORD LOCK SCREEN ── */
+#lock-screen{
+  position:fixed;inset:0;z-index:1000;
+  background:rgba(5,8,22,0.97);
+  backdrop-filter:blur(12px);
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity 0.3s;
+}
+#lock-screen.show{opacity:1;pointer-events:all;}
+.lock-box{
+  background:linear-gradient(135deg,rgba(255,255,255,0.06),rgba(255,255,255,0.02));
+  border:1px solid var(--border);border-radius:24px;
+  padding:36px 28px;max-width:360px;width:90%;text-align:center;
+}
+.lock-icon{font-size:3rem;margin-bottom:16px;}
+.lock-title{font-size:1.3rem;font-weight:900;color:var(--gold);margin-bottom:6px;}
+.lock-sub{font-size:0.82rem;color:rgba(255,255,255,0.4);margin-bottom:24px;}
+.lock-input{
+  width:100%;background:rgba(255,255,255,0.07);
+  border:1px solid rgba(255,255,255,0.15);border-radius:12px;
+  padding:13px 16px;color:#fff;font-size:1rem;
+  font-family:inherit;outline:none;text-align:center;
+  letter-spacing:3px;margin-bottom:14px;transition:border-color 0.2s;
+}
+.lock-input:focus{border-color:var(--gold);}
+.lock-btn{
+  width:100%;background:linear-gradient(135deg,var(--gold),#E8A800);
+  color:var(--deep);border:none;border-radius:12px;
+  padding:13px;font-size:1rem;font-weight:900;
+  cursor:pointer;font-family:inherit;transition:all 0.2s;
+}
+.lock-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(245,197,24,0.35);}
+.lock-error{font-size:0.82rem;color:var(--red);margin-top:10px;height:18px;}
+.lock-close{margin-top:14px;background:transparent;border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.4);border-radius:10px;padding:8px 20px;cursor:pointer;font-family:inherit;font-size:0.82rem;}
+.lock-close:hover{border-color:rgba(255,255,255,0.3);color:rgba(255,255,255,0.7);}
+
+/* ── MAIN LAYOUT ── */
+.wrap{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:20px 16px 40px;}
+
+/* ── HEADER ── */
+.header{text-align:center;padding:36px 20px 28px;}
+.header-badge{display:inline-block;background:linear-gradient(135deg,var(--gold),#E8A800);color:var(--deep);font-size:0.7rem;font-weight:700;letter-spacing:3px;padding:6px 20px;border-radius:50px;margin-bottom:16px;}
+.header h1{font-size:clamp(2rem,6vw,3.4rem);font-weight:900;line-height:1.1;background:linear-gradient(135deg,#fff 30%,var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px;}
+.header-sub{color:rgba(255,255,255,0.45);font-size:0.88rem;letter-spacing:1px;}
+.header-line{height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:22px auto;max-width:400px;}
+
+/* Admin button top right */
+.admin-btn{
+  position:fixed;top:16px;right:16px;z-index:500;
+  background:rgba(245,197,24,0.12);border:1px solid rgba(245,197,24,0.3);
+  color:var(--gold);border-radius:10px;padding:8px 14px;
+  font-size:0.78rem;font-weight:700;cursor:pointer;
+  font-family:inherit;transition:all 0.2s;backdrop-filter:blur(8px);
+}
+.admin-btn:hover{background:rgba(245,197,24,0.2);}
+
+/* ── SECTION TITLE ── */
+.sec-title{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.sec-title span{font-size:1rem;font-weight:700;color:var(--gold);}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ── SCHEDULE GRID ── */
+.schedule-grid{display:grid;gap:10px;margin-bottom:30px;}
+.day-card{
+  display:grid;grid-template-columns:140px 1fr auto;
+  align-items:center;gap:14px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:14px;padding:14px 20px;
+  position:relative;overflow:hidden;transition:all 0.25s;
+}
+.day-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--gold);border-radius:4px 0 0 4px;}
+.day-card.holiday::before{background:#444;}
+.day-card:hover{transform:translateX(4px);border-color:rgba(245,197,24,0.5);background:rgba(255,255,255,0.07);}
+.day-card.holiday{opacity:0.45;border-color:rgba(255,255,255,0.07);}
+.day-card.today-card{border-color:rgba(245,197,24,0.6);background:rgba(245,197,24,0.06);}
+.day-name{font-size:1rem;font-weight:700;}
+.day-en{font-size:0.68rem;color:rgba(255,255,255,0.3);margin-top:2px;}
+.person-name{font-size:1.1rem;font-weight:700;color:var(--gold);}
+.holiday-lbl{font-size:0.88rem;color:#666;}
+.day-icon{font-size:1.7rem;}
+.today-tag{font-size:0.6rem;background:var(--gold);color:var(--deep);padding:2px 8px;border-radius:20px;font-weight:700;position:absolute;top:8px;right:10px;}
+
+/* ── TASKS ── */
+.tasks-section{background:linear-gradient(135deg,rgba(245,197,24,0.08),rgba(255,107,53,0.06));border:1px solid rgba(245,197,24,0.28);border-radius:18px;padding:22px;margin-bottom:26px;}
+.tasks-title{text-align:center;font-size:1.15rem;font-weight:900;color:var(--gold);margin-bottom:5px;}
+.tasks-sub{text-align:center;font-size:0.8rem;color:rgba(255,255,255,0.38);margin-bottom:18px;}
+.tasks-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+@media(min-width:500px){.tasks-grid{grid-template-columns:repeat(4,1fr);}}
+.task-item{display:flex;flex-direction:column;align-items:center;gap:7px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:14px 8px;text-align:center;}
+.task-emoji{font-size:1.9rem;}
+.task-text{font-size:0.8rem;font-weight:600;color:rgba(255,255,255,0.82);line-height:1.3;}
+
+/* ── RULES ── */
+.rules-section{margin-bottom:26px;}
+.rules-grid{display:grid;gap:9px;}
+.rule-card{display:flex;align-items:flex-start;gap:12px;background:rgba(231,76,60,0.07);border:1px solid rgba(231,76,60,0.22);border-radius:12px;padding:13px 16px;}
+.rule-icon{font-size:1.2rem;flex-shrink:0;margin-top:2px;}
+.rule-text{font-size:0.9rem;line-height:1.5;color:rgba(255,255,255,0.82);}
+.rule-fine{color:#FF6B6B;font-weight:700;}
+
+/* ── CONTROL ── */
+.control-section{background:linear-gradient(135deg,rgba(46,204,113,0.07),rgba(52,152,219,0.07));border:1px solid rgba(46,204,113,0.22);border-radius:18px;padding:22px;margin-bottom:26px;}
+.control-items{display:grid;gap:10px;margin-top:14px;}
+.control-item{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,0.04);border-radius:10px;padding:12px 14px;}
+.ctrl-emoji{font-size:1.4rem;flex-shrink:0;}
+.ctrl-text{font-size:0.88rem;color:rgba(255,255,255,0.82);line-height:1.4;}
+.ctrl-text strong{color:var(--green);}
+
+/* ── FOOTER ── */
+.footer{text-align:center;padding:22px 0 0;border-top:1px solid var(--border);}
+.footer-motto{font-size:1rem;font-weight:700;color:var(--gold);margin-bottom:5px;}
+.footer-sub{font-size:0.76rem;color:rgba(255,255,255,0.28);}
+
+/* ── ADMIN PANEL ── */
+#admin-panel{display:none;position:fixed;inset:0;z-index:900;background:var(--deep);overflow-y:auto;}
+#admin-panel.show{display:block;}
+#admin-panel::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 70% 50% at 15% 0%,rgba(255,107,53,0.1) 0%,transparent 60%),radial-gradient(ellipse 50% 70% at 85% 100%,rgba(245,197,24,0.08) 0%,transparent 60%);pointer-events:none;z-index:0;}
+.admin-wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:20px 16px 60px;}
+.admin-header{display:flex;align-items:center;gap:14px;padding:24px 0 20px;}
+.back-btn{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);color:#fff;border-radius:10px;padding:9px 16px;cursor:pointer;font-family:inherit;font-size:0.85rem;transition:all 0.2s;}
+.back-btn:hover{border-color:var(--gold);color:var(--gold);}
+.admin-title{font-size:1.4rem;font-weight:900;color:var(--gold);}
+.acard{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;}
+.acard-title{font-size:0.92rem;font-weight:700;color:var(--gold);margin-bottom:14px;}
+
+/* members list */
+.mem-item{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:11px 14px;margin-bottom:8px;}
+.mem-av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#E8A800);color:var(--deep);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:0.95rem;flex-shrink:0;}
+.mem-info{flex:1;}
+.mem-name{font-size:0.9rem;font-weight:700;}
+.mem-phone{font-size:0.72rem;color:rgba(255,255,255,0.35);margin-top:1px;}
+.mem-day{font-size:0.68rem;color:var(--gold);background:rgba(245,197,24,0.1);padding:2px 7px;border-radius:20px;}
+.v-badge{font-size:0.62rem;color:var(--green);background:rgba(46,204,113,0.1);padding:2px 6px;border-radius:20px;margin-top:2px;display:inline-block;}
+
+/* inputs */
+.inp{width:100%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:10px 12px;color:#fff;font-family:inherit;font-size:0.85rem;outline:none;margin-bottom:8px;transition:border-color 0.2s;}
+.inp:focus{border-color:var(--gold);}
+.lbl{font-size:0.75rem;color:rgba(255,255,255,0.4);margin-bottom:4px;display:block;}
+select.inp{appearance:none;}
+select.inp option{background:#111836;}
+
+/* scheduler */
+.time-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.time-card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px;text-align:center;}
+.time-big{font-size:1.5rem;font-weight:900;color:var(--gold);}
+.time-lbl{font-size:0.72rem;color:rgba(255,255,255,0.4);margin-top:2px;}
+.status-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:0.75rem;font-weight:700;}
+.s-active{background:rgba(46,204,113,0.15);border:1px solid rgba(46,204,113,0.3);color:var(--green);}
+.s-idle{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.4);}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.2}}
+
+/* buttons */
+.btn{padding:10px 18px;border-radius:10px;font-size:0.85rem;font-weight:700;cursor:pointer;border:none;font-family:inherit;transition:all 0.2s;}
+.btn-gold{background:linear-gradient(135deg,var(--gold),#E8A800);color:var(--deep);}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(245,197,24,0.3);}
+.btn-green{background:linear-gradient(135deg,var(--green),#27AE60);color:#fff;}
+.btn-green:hover{transform:translateY(-1px);}
+.btn-out{background:transparent;border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.6);}
+.btn-out:hover{border-color:var(--gold);color:var(--gold);}
+.btn:disabled{opacity:0.4;cursor:not-allowed;transform:none!important;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+
+/* sms preview */
+.sms-box{background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px;font-size:0.85rem;line-height:1.9;color:rgba(255,255,255,0.8);white-space:pre-wrap;}
+
+/* fine tracker */
+.fine-item{display:flex;align-items:center;gap:10px;background:rgba(231,76,60,0.06);border:1px solid rgba(231,76,60,0.15);border-radius:12px;padding:11px 14px;margin-bottom:8px;}
+.fine-name{flex:1;font-size:0.9rem;font-weight:700;}
+.fine-amt{font-size:1.1rem;font-weight:900;color:#FF6B6B;}
+.fine-btn{background:rgba(46,204,113,0.15);border:1px solid rgba(46,204,113,0.3);color:var(--green);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:0.75rem;font-family:inherit;}
+
+/* log */
+.log-box{background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:12px;max-height:200px;overflow-y:auto;font-size:0.76rem;line-height:1.7;}
+.log-item{display:flex;gap:8px;margin-bottom:2px;}
+.lt{color:rgba(255,255,255,0.25);flex-shrink:0;}
+.ls{color:var(--green);}
+.le{color:var(--red);}
+.li{color:rgba(255,255,255,0.55);}
+
+.info-box{background:rgba(52,152,219,0.08);border:1px solid rgba(52,152,219,0.2);border-radius:10px;padding:11px;font-size:0.8rem;color:rgba(255,255,255,0.55);line-height:1.6;margin-bottom:12px;}
+
+/* toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#1a2340;border:1px solid var(--border);border-radius:12px;padding:11px 20px;font-size:0.83rem;z-index:2000;transition:transform 0.3s;white-space:nowrap;max-width:90vw;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:translateY(0);}}
+.header{animation:fadeUp 0.5s ease both;}
+.schedule-grid{animation:fadeUp 0.5s 0.1s ease both;}
+.tasks-section{animation:fadeUp 0.5s 0.2s ease both;}
+.rules-section{animation:fadeUp 0.5s 0.3s ease both;}
+.control-section{animation:fadeUp 0.5s 0.4s ease both;}
+.footer{animation:fadeUp 0.5s 0.5s ease both;}
+</style>
+</head>
+<body>
+
+<!-- ADMIN BUTTON -->
+<button class="admin-btn" onclick="openLock()">🔒 Admin</button>
+
+<!-- ════════════════════════════════════════════
+     PUBLIC PAGE
+════════════════════════════════════════════ -->
+<div class="wrap" id="public-page">
+
+  <div class="header">
+    <div class="header-badge">🏠 સ્વચ્છ ઘર &middot; સ્વચ્છ જીવન</div>
+    <h1>Weekly Fix<br>Schedule</h1>
+    <p class="header-sub">સાપ્તાહિક સફાઈ નિયમ-પત્ર</p>
+    <div class="header-line"></div>
+  </div>
+
+  <div class="sec-title"><span>📅 સાપ્તાહિક વારો</span></div>
+  <div class="schedule-grid" id="pub-schedule"></div>
+
+  <div class="tasks-section">
+    <div class="tasks-title">🧼 દરેક દિવસે ફરજિયાત કામ</div>
+    <div class="tasks-sub">જેનો વારો હોય એણે આ બધું કરવું જ પડશે</div>
+    <div class="tasks-grid">
+      <div class="task-item"><div class="task-emoji">🧹</div><div class="task-text">ઝાડુ<br>મારવું</div></div>
+      <div class="task-item"><div class="task-emoji">🪣</div><div class="task-text">પોતું<br>મારવું</div></div>
+      <div class="task-item"><div class="task-emoji">🗑️</div><div class="task-text">કચરો<br>બહાર કાઢવો</div></div>
+      <div class="task-item"><div class="task-emoji">🚽</div><div class="task-text">સંડાસ/<br>બાથરૂમ</div></div>
+    </div>
+  </div>
+
+  <div class="rules-section">
+    <div class="sec-title"><span>⚠️ કડક નિયમ (Hard Rules 🔥)</span></div>
+    <div class="rules-grid">
+      <div class="rule-card"><div class="rule-icon">❌</div><div class="rule-text">વારો ચૂકી ગયો = <span class="rule-fine">₹50 ફાઇન</span></div></div>
+      <div class="rule-card"><div class="rule-icon">❌</div><div class="rule-text">કામ અધૂરું = <span class="rule-fine">₹30 ફાઇન</span> + next day extra કામ</div></div>
+      <div class="rule-card"><div class="rule-icon">❌</div><div class="rule-text">2 વાર ચૂકી જાય = આખા અઠવાડિયાની સફાઈ એકલો + <span class="rule-fine">₹100 ફાઇન</span></div></div>
+      <div class="rule-card"><div class="rule-icon">❌</div><div class="rule-text" style="color:#FF6B6B;font-weight:700;">કોઈ બહાનું નહિ ચાલે</div></div>
+    </div>
+  </div>
+
+  <div class="control-section">
+    <div class="sec-title" style="margin-bottom:0;"><span>📌 Control System</span></div>
+    <div class="control-items">
+      <div class="control-item"><div class="ctrl-emoji">📸</div><div class="ctrl-text">કામ પૂરુ થયા પછી <strong>Photo group માં</strong> મોકલવું ફરજિયાત</div></div>
+      <div class="control-item"><div class="ctrl-emoji">👀</div><div class="ctrl-text">સફાઈ વખતે <strong>ઓછામાં ઓછા 1 વ્યક્તિ</strong> હાજર (Verification)</div></div>
+      <div class="control-item"><div class="ctrl-emoji">⏰</div><div class="ctrl-text">સમય: <strong>સાંજે 7 વાગ્યા પહેલા</strong></div></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="footer-motto">✨ સ્વચ્છ ઘર = સુખી ઘર ✨</div>
+    <div class="footer-sub">સૌ સાથ — સૌ સ્વચ્છ &middot; સ્વચ્છ ભારત &middot; સ્વચ્છ ઘર</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     PASSWORD LOCK
+════════════════════════════════════════════ -->
+<div id="lock-screen">
+  <div class="lock-box">
+    <div class="lock-icon">🔐</div>
+    <div class="lock-title">Admin Panel</div>
+    <div class="lock-sub">Password નાખો</div>
+    <input id="pwd-input" class="lock-input" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkPwd()" />
+    <button class="lock-btn" onclick="checkPwd()">🔓 Login</button>
+    <div class="lock-error" id="pwd-error"></div>
+    <button class="lock-close" onclick="closeLock()">← પાછા જાઓ</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     ADMIN PANEL
+════════════════════════════════════════════ -->
+<div id="admin-panel">
+  <div class="admin-wrap">
+    <div class="admin-header">
+      <button class="back-btn" onclick="closeAdmin()">← Back</button>
+      <div class="admin-title">🔒 Admin Panel</div>
+    </div>
+
+    <!-- MEMBERS -->
+    <div class="acard">
+      <div class="acard-title">👥 Members & Numbers</div>
+      <div id="admin-members"></div>
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.06);">
+        <div class="lbl">Number Update</div>
+        <select id="sel-mem" class="inp"></select>
+        <input id="inp-phone" class="inp" placeholder="+919876543210" />
+        <button class="btn btn-gold" onclick="updatePhone()">💾 Save</button>
+      </div>
+    </div>
+
+    <!-- FINE TRACKER -->
+    <div class="acard">
+      <div class="acard-title">💰 Fine Tracker</div>
+      <div id="fine-list"></div>
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.06);">
+        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;">
+          <div>
+            <div class="lbl">Member</div>
+            <select id="fine-sel" class="inp"></select>
+          </div>
+          <div>
+            <div class="lbl">Amount (₹)</div>
+            <input id="fine-amt" class="inp" type="number" placeholder="50" />
+          </div>
+          <button class="btn btn-gold" style="margin-bottom:8px;" onclick="addFine()">+ ઉમેરો</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SMS SCHEDULER -->
+    <div class="acard">
+      <div class="acard-title">⏰ SMS Scheduler</div>
+      <div class="time-row">
+        <div class="time-card"><div class="time-big">🌅 8:00</div><div class="time-lbl">સવારનો SMS</div></div>
+        <div class="time-card"><div class="time-big">🌆 6:00</div><div class="time-lbl">સાંજનો SMS</div></div>
+      </div>
+      <div class="info-box">📱 Browser tab open રાખવી — automatic SMS જશે.</div>
+      <div style="margin-bottom:12px;">
+        <div id="sched-status" class="status-badge s-idle"><div class="dot"></div>Inactive</div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-start" class="btn btn-green" onclick="startSched()">▶ Start</button>
+        <button id="btn-stop" class="btn btn-out" onclick="stopSched()" disabled>⏹ Stop</button>
+        <button class="btn btn-gold" onclick="testSMS()">📱 Test SMS</button>
+      </div>
+    </div>
+
+    <!-- SMS PREVIEW -->
+    <div class="acard">
+      <div class="acard-title">📱 SMS Preview</div>
+      <div class="sms-box" id="sms-preview"></div>
+    </div>
+
+    <!-- TWILIO CREDS -->
+    <div class="acard">
+      <div class="acard-title">🔑 Twilio Credentials</div>
+      <div class="lbl">Account SID</div>
+      <input id="inp-sid" class="inp" />
+      <div class="lbl">Auth Token</div>
+      <input id="inp-token" class="inp" type="password" />
+      <div class="lbl">Twilio Number (From)</div>
+      <input id="inp-from" class="inp" />
+      <button class="btn btn-gold" onclick="saveCreds()">💾 Save</button>
+      <div id="cred-st" style="font-size:0.75rem;color:rgba(255,255,255,0.3);margin-top:8px;"></div>
+    </div>
+
+    <!-- LOG -->
+    <div class="acard">
+      <div class="acard-title">📋 SMS Log</div>
+      <div class="log-box" id="log-box"></div>
+      <button class="btn btn-out" onclick="clearLog()" style="margin-top:10px;font-size:0.78rem;padding:7px 14px;">🗑 Clear</button>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────
+const DAYS={
+  0:{gu:'રવિવાર', en:'Sunday',   holiday:true },
+  1:{gu:'સોમવાર', en:'Monday',   holiday:false},
+  2:{gu:'મંગળવાર',en:'Tuesday',  holiday:true },
+  3:{gu:'બુધવાર', en:'Wednesday',holiday:false},
+  4:{gu:'ગુરુવાર',en:'Thursday', holiday:true },
+  5:{gu:'શુક્રવાર',en:'Friday',  holiday:false},
+  6:{gu:'શનિવાર', en:'Saturday', holiday:false},
+};
+
+const PASS = 'Pravin@248';
+
+let members = JSON.parse(localStorage.getItem('wfs_members') || 'null') || [
+  {name:'શૈલેશ', phone:'+918140950963', day:1},
+  {name:'વિષ્ણુ',phone:'+919789039308', day:3},
+  {name:'મન',    phone:'+918849119544', day:5},
+  {name:'પ્રશાંત',phone:'+918980844043',day:6},
+];
+
+let fines = JSON.parse(localStorage.getItem('wfs_fines') || 'null') || [
+  {name:'શૈલેશ', total:0},
+  {name:'વિષ્ણુ',total:0},
+  {name:'મન',    total:0},
+  {name:'પ્રશાંત',total:0},
+];
+
+let creds = JSON.parse(localStorage.getItem('wfs_creds') || 'null') || {
+  sid:'AC753dfef3b35bebc794a697983d42feb4',
+  token:'466988eee9e50dc0d3c8906160fedc4a',
+  from:'+16416144577'
+};
+
+let schedTimer=null, lastM=null, lastE=null, logs=[];
+
+// ── HELPERS ───────────────────────────────────────
+const todayDay=()=>new Date().getDay();
+const todayMember=()=>members.find(m=>m.day===todayDay());
+const fmtTime=()=>{const n=new Date();return`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;};
+const saveM=()=>localStorage.setItem('wfs_members',JSON.stringify(members));
+const saveF=()=>localStorage.setItem('wfs_fines',JSON.stringify(fines));
+const saveC=()=>localStorage.setItem('wfs_creds',JSON.stringify(creds));
+
+function buildSMS(name,day){
+return `🏠 Weekly Fix Schedule
+
+${name}ભાઈ, આજે ${day} ના રોજ તમારો વારો છે!
+
+✅ ઝાડુ 🧹 પોતું 🪣 કચરો 🗑️ બાથરૂમ 🚽
+
+⏰ સાંજે 7 પહેલા
+📸 Photo group માં મૂકવો નહિતર નિયમ પ્રમાણે ફાઈન ભરવી પડશે`;
+}
+
+// ── PUBLIC SCHEDULE RENDER ─────────────────────────
+function renderPublic(){
+  const d=todayDay();
+  document.getElementById('pub-schedule').innerHTML=Object.entries(DAYS).map(([day,info])=>{
+    const m=members.find(mb=>mb.day==day);
+    const isT=day==d, off=info.holiday||!m;
+    return`<div class="day-card ${off?'holiday':''} ${isT&&!off?'today-card':''}">
+      ${isT&&!off?'<div class="today-tag">આજ</div>':''}
+      <div><div class="day-name">${info.gu}</div><div class="day-en">${info.en}</div></div>
+      ${off?`<div class="holiday-lbl">❌ રજા</div>`:`<div class="person-name">👤 ${m.name}</div>`}
+      <div class="day-icon">${off?'🏖️':'🧹'}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── PASSWORD ──────────────────────────────────────
+function openLock(){
+  document.getElementById('lock-screen').classList.add('show');
+  document.getElementById('pwd-input').value='';
+  document.getElementById('pwd-error').textContent='';
+  setTimeout(()=>document.getElementById('pwd-input').focus(),300);
+}
+function closeLock(){document.getElementById('lock-screen').classList.remove('show');}
+function checkPwd(){
+  const v=document.getElementById('pwd-input').value;
+  if(v===PASS){closeLock();openAdmin();}
+  else{
+    document.getElementById('pwd-error').textContent='❌ Wrong password!';
+    document.getElementById('pwd-input').value='';
+    document.getElementById('pwd-input').focus();
+  }
+}
+
+// ── ADMIN PANEL ───────────────────────────────────
+function openAdmin(){
+  document.getElementById('admin-panel').classList.add('show');
+  document.getElementById('public-page').style.display='none';
+  document.querySelector('.admin-btn').style.display='none';
+  renderAdminMembers();
+  renderFines();
+  renderSMSPreview();
+  loadCredFields();
+}
+function closeAdmin(){
+  document.getElementById('admin-panel').classList.remove('show');
+  document.getElementById('public-page').style.display='';
+  document.querySelector('.admin-btn').style.display='';
+}
+
+// ── ADMIN MEMBERS ─────────────────────────────────
+function renderAdminMembers(){
+  const sel=document.getElementById('sel-mem');
+  const fsel=document.getElementById('fine-sel');
+  sel.innerHTML='<option value="">Select...</option>'+members.map((m,i)=>`<option value="${i}">${m.name} (${DAYS[m.day].gu})</option>`).join('');
+  fsel.innerHTML='<option value="">Select...</option>'+members.map((m,i)=>`<option value="${i}">${m.name}</option>`).join('');
+  document.getElementById('admin-members').innerHTML=members.map(m=>`
+    <div class="mem-item">
+      <div class="mem-av">${m.name.charAt(0)}</div>
+      <div class="mem-info">
+        <div class="mem-name">${m.name}</div>
+        <div class="mem-phone">${m.phone}</div>
+        <span class="v-badge">✅ Verified</span>
+      </div>
+      <div class="mem-day">${DAYS[m.day].gu}</div>
+    </div>`).join('');
+}
+
+function updatePhone(){
+  const idx=document.getElementById('sel-mem').value;
+  const ph=document.getElementById('inp-phone').value.trim();
+  if(idx===''){showToast('Member select કરો');return;}
+  if(!ph.startsWith('+')){showToast('⚠️ +91... format');return;}
+  members[idx].phone=ph; saveM(); renderAdminMembers();
+  showToast(`✅ ${members[idx].name} updated!`);
+}
+
+// ── FINES ─────────────────────────────────────────
+function renderFines(){
+  document.getElementById('fine-list').innerHTML=fines.map((f,i)=>`
+    <div class="fine-item">
+      <div class="fine-name">👤 ${f.name}</div>
+      <div class="fine-amt">₹${f.total}</div>
+      <button class="fine-btn" onclick="clearFine(${i})">✓ Clear</button>
+    </div>`).join('');
+}
+
+function addFine(){
+  const idx=document.getElementById('fine-sel').value;
+  const amt=parseInt(document.getElementById('fine-amt').value)||0;
+  if(idx===''||amt<=0){showToast('⚠️ Member અને amount નાખો');return;}
+  fines[idx].total+=amt; saveF(); renderFines();
+  showToast(`₹${amt} fine ઉમેર્યો — ${fines[idx].name}`);
+  addLog(`Fine: ${fines[idx].name} +₹${amt} (Total: ₹${fines[idx].total})`,'i');
+  document.getElementById('fine-amt').value='';
+}
+
+function clearFine(i){
+  const was=fines[i].total;
+  fines[i].total=0; saveF(); renderFines();
+  showToast(`${fines[i].name} ₹${was} fine clear!`);
+  addLog(`Fine cleared: ${fines[i].name} (₹${was})`,'s');
+}
+
+// ── CREDS ─────────────────────────────────────────
+function loadCredFields(){
+  document.getElementById('inp-sid').value=creds.sid;
+  document.getElementById('inp-token').value=creds.token;
+  document.getElementById('inp-from').value=creds.from;
+  document.getElementById('cred-st').textContent='✅ Loaded';
+}
+function saveCreds(){
+  creds.sid=document.getElementById('inp-sid').value.trim();
+  creds.token=document.getElementById('inp-token').value.trim();
+  creds.from=document.getElementById('inp-from').value.trim();
+  saveC(); document.getElementById('cred-st').textContent='✅ Saved!';
+  showToast('🔑 Credentials saved!');
+}
+
+// ── SMS PREVIEW ───────────────────────────────────
+function renderSMSPreview(){
+  const d=todayDay(), m=todayMember(), el=document.getElementById('sms-preview');
+  el.textContent=m?buildSMS(m.name,DAYS[d].gu):'આજે રજા — SMS નહિ જાય.';
+}
+
+// ── SCHEDULER ─────────────────────────────────────
+function startSched(){
+  if(schedTimer)return;
+  schedTimer=setInterval(checkTime,30000); checkTime();
+  updateSchedUI(true); addLog('Scheduler started ✅','s');
+  showToast('✅ Scheduler Active!');
+}
+function stopSched(){
+  clearInterval(schedTimer); schedTimer=null;
+  updateSchedUI(false); addLog('Scheduler stopped','i');
+  showToast('⏹ Stopped');
+}
+function updateSchedUI(on){
+  document.getElementById('btn-start').disabled=on;
+  document.getElementById('btn-stop').disabled=!on;
+  const s=document.getElementById('sched-status');
+  s.className='status-badge '+(on?'s-active':'s-idle');
+  s.innerHTML=`<div class="dot"></div>${on?'🟢 Active':'Inactive'}`;
+}
+function checkTime(){
+  const n=new Date(),h=n.getHours(),m=n.getMinutes(),today=n.toDateString();
+  if(h===8 &&m<2&&lastM!==today){lastM=today;sendSMS('🌅 સવારે 8:00');}
+  if(h===18&&m<2&&lastE!==today){lastE=today;sendSMS('🌆 સાંજે 6:00');}
+}
+
+// ── SEND SMS ──────────────────────────────────────
+async function sendSMS(label){
+  const d=todayDay(), m=todayMember();
+  if(DAYS[d].holiday||!m){addLog(`${label} — રજા, skip`,'i');return;}
+  const body=buildSMS(m.name,DAYS[d].gu);
+  addLog(`📤 ${label} → ${m.name} (${m.phone})`,'i');
+  try{
+    const r=await fetch(`https://api.twilio.com/2010-04-01/Accounts/${creds.sid}/Messages.json`,{
+      method:'POST',
+      headers:{'Authorization':'Basic '+btoa(`${creds.sid}:${creds.token}`),'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({To:m.phone,From:creds.from,Body:body}).toString()
+    });
+    const data=await r.json();
+    if(data.sid){addLog(`✅ Sent! ${m.name} — ${label}`,'s');showToast(`✅ ${m.name} ને SMS ગઈ!`);}
+    else{addLog(`❌ ${data.message||data.code}`,'e');showToast(`❌ ${data.message}`);}
+  }catch(err){addLog(`❌ ${err.message}`,'e');showToast('❌ Network error');}
+}
+async function testSMS(){
+  const m=todayMember();
+  if(!m){showToast('⚠️ આજે રજા!');return;}
+  showToast(`📱 Test → ${m.name}...`);
+  await sendSMS('🧪 Test');
+}
+
+// ── LOG ───────────────────────────────────────────
+function addLog(msg,t){logs.unshift({time:fmtTime(),msg,t});if(logs.length>60)logs.pop();renderLog();}
+function renderLog(){document.getElementById('log-box').innerHTML=logs.map(l=>`<div class="log-item"><span class="lt">${l.time}</span><span class="l${l.t}">${l.msg}</span></div>`).join('')||'<div class="log-item"><span class="li">No logs</span></div>';}
+function clearLog(){logs=[];renderLog();}
+
+function showToast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),3000);
+}
+
+// ── INIT ──────────────────────────────────────────
+renderPublic();
+
+// ── PWA: SERVICE WORKER ───────────────────────────
+if('serviceWorker' in navigator){
+  const swCode=`
+const CACHE='wfs-v1';
+self.addEventListener('install',e=>{self.skipWaiting();});
+self.addEventListener('activate',e=>{self.clients.claim();});
+self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});
+  `;
+  const blob=new Blob([swCode],{type:'application/javascript'});
+  const url=URL.createObjectURL(blob);
+  navigator.serviceWorker.register(url).catch(()=>{});
+}
+
+// ── PWA: INSTALL PROMPT ───────────────────────────
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  deferredPrompt=e;
+  // Show install banner
+  const banner=document.createElement('div');
+  banner.id='install-banner';
+  banner.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:9999;background:linear-gradient(135deg,#1a2340,#111836);border-top:1px solid rgba(245,197,24,0.3);padding:14px 18px;display:flex;align-items:center;gap:12px;';
+  banner.innerHTML=`
+    <div style="font-size:1.8rem;">📲</div>
+    <div style="flex:1;">
+      <div style="font-size:0.85rem;font-weight:700;color:#F5C518;">App Install કરો!</div>
+      <div style="font-size:0.72rem;color:rgba(255,255,255,0.45);margin-top:2px;">Home Screen પર add કરો — exactly app જેવું</div>
+    </div>
+    <button onclick="doInstall()" style="background:linear-gradient(135deg,#F5C518,#E8A800);color:#0A0F2E;border:none;border-radius:10px;padding:9px 16px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;">Install</button>
+    <button onclick="document.getElementById('install-banner').remove()" style="background:transparent;border:none;color:rgba(255,255,255,0.3);font-size:1.2rem;cursor:pointer;padding:4px;">✕</button>
+  `;
+  document.body.appendChild(banner);
+});
+
+function doInstall(){
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(()=>{
+    deferredPrompt=null;
+    const b=document.getElementById('install-banner');
+    if(b)b.remove();
+  });
+}
+
+window.addEventListener('appinstalled',()=>{
+  const b=document.getElementById('install-banner');
+  if(b)b.remove();
+  showToast('✅ App install થઈ ગઈ!');
+});
+</script>
+
+<!-- PWA MANIFEST inline -->
+<script>
+(function(){
+  const manifest={
+    name:'Weekly Fix Schedule',
+    short_name:'WeeklyFix',
+    description:'સાપ્તાહિક સફાઈ Schedule',
+    start_url:'./',
+    display:'standalone',
+    background_color:'#0A0F2E',
+    theme_color:'#F5C518',
+    orientation:'portrait-primary',
+    icons:[
+      {src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%230A0F2E'/%3E%3Ccircle cx='256' cy='256' r='200' fill='none' stroke='%23F5C518' stroke-width='24'/%3E%3Ctext x='256' y='310' text-anchor='middle' font-size='180' fill='%23F5C518'%3E🏠%3C/text%3E%3C/svg%3E",sizes:'512x512',type:'image/svg+xml',purpose:'any maskable'},
+    ]
+  };
+  const blob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('link');
+  link.rel='manifest'; link.href=url;
+  document.head.appendChild(link);
+})();
+</script>
+</body>
+</html>
